@@ -2,36 +2,57 @@
 
 import { Resend } from "resend";
 
+const HTML_ESCAPES = {
+  "&": "&amp;",
+  "<": "&lt;",
+  ">": "&gt;",
+  '"': "&quot;",
+  "'": "&#39;",
+};
+
+function escapeHtml(value) {
+  return value.replace(/[&<>"']/g, (char) => HTML_ESCAPES[char]);
+}
+
+function getField(formData, name) {
+  const value = formData.get(name);
+  return typeof value === "string" ? value.trim() : "";
+}
+
 export async function sendContactForm(formData) {
+  const fields = {
+    name: getField(formData, "name"),
+    email: getField(formData, "email"),
+    phone: getField(formData, "phone"),
+    service: getField(formData, "service"),
+    message: getField(formData, "message"),
+  };
+
+  const rows = [
+    ["Nom", fields.name],
+    ["Courriel", fields.email],
+    ["Téléphone", fields.phone],
+    ["Service", fields.service],
+  ];
+
+  const textMessage = [
+    ...rows.map(([label, value]) => `${label}: ${value}`),
+    `Message: ${fields.message}`,
+  ].join("\n");
+
+  const htmlMessage = [
+    ...rows.map(
+      ([label, value]) => `<p><strong>${label}:</strong> ${escapeHtml(value)}</p>`
+    ),
+    `<p><strong>Message:</strong><br>${escapeHtml(fields.message).replace(/\r?\n/g, "<br>")}</p>`,
+  ].join("\n");
+
   try {
     // Instancier Resend au moment de l'exécution, pas au moment de l'import
     const resend = new Resend(process.env.RESEND_API_KEY);
 
-    const name = formData.get("name");
-    const email = formData.get("email");
-    const phone = formData.get("phone");
-    const service = formData.get("service");
-    const message = formData.get("message");
-
-    // Construct the email message
-    const textMessage = `
-Nom: ${name}
-Courriel: ${email}
-Téléphone: ${phone}
-Service: ${service}
-Message: ${message}
-`;
-
-    const htmlMessage = `
-<p><strong>Nom:</strong> ${name}</p>
-<p><strong>Courriel:</strong> ${email}</p>
-<p><strong>Téléphone:</strong> ${phone}</p>
-<p><strong>Service:</strong> ${service}</p>
-<p><strong>Message:</strong> ${message}</p>
-`;
-
-    // Send email using Resend
-    const data = await resend.emails.send({
+    // Resend ne lance pas d'exception : les échecs sont retournés dans `error`
+    const { data, error } = await resend.emails.send({
       from: process.env.RESEND_FROM || "onboarding@resend.dev",
       to: process.env.RESEND_TO || "entretienmkpro@hotmail.com",
       cc: "info@nuube.ca",
@@ -40,12 +61,14 @@ Message: ${message}
       html: htmlMessage,
     });
 
-    console.log("Email sent successfully:", data);
+    if (error) {
+      console.error("Resend error:", error);
+      return { success: false, error: "Erreur lors de l'envoi de l'email" };
+    }
 
-    return { success: true, message: "Email envoyé avec succès" };
+    return { success: true, data: { id: data?.id ?? null } };
   } catch (error) {
     console.error("Error sending email:", error);
-    return { success: false, message: "Erreur lors de l'envoi de l'email" };
+    return { success: false, error: "Erreur lors de l'envoi de l'email" };
   }
 }
-
