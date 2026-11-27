@@ -1,5 +1,7 @@
+import Image from "next/image";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
+import peltiLogo from "../public/images/pelti-web.png";
 import { services } from "../lib/services";
 import { site } from "../lib/site";
 import Logo from "./Logo";
@@ -83,11 +85,20 @@ export default function Footer() {
       </div>
 
       <div className="border-t border-paper/10">
-        <div className="container-page flex flex-col gap-2 py-6 text-[0.8rem] text-paper/60 sm:flex-row sm:items-center sm:justify-between">
+        <div className="container-page grid items-center gap-x-6 gap-y-2 py-6 text-[0.8rem] text-paper/60 sm:grid-cols-3">
           <p>
             © {new Date().getFullYear()} {site.name}
           </p>
-          <p>{site.region}</p>
+          <a
+            href="https://pelti.co/web"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="order-last inline-flex min-h-[2.75rem] items-center justify-self-start opacity-70 transition-opacity duration-200 hover:opacity-100 sm:order-none sm:justify-self-center"
+          >
+            <Image src={peltiLogo} alt="Site web par Pelti" className="h-6 w-auto" />
+            <span className="sr-only">(nouvel onglet)</span>
+          </a>
+          <p className="sm:text-right">{site.region}</p>
         </div>
       </div>
     </footer>
