@@ -2,23 +2,239 @@
 @tailwind components;
 @tailwind utilities;
 
-html,
-body {
-  height: 100vh;
-  background-color: white;
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  /* Verrouille le défilement derrière le menu mobile (dialog natif). */
+  html:has(dialog[open]) {
+    overflow: hidden;
+  }
+
+  body {
+    @apply bg-paper font-sans text-ink antialiased;
+  }
+
+  ::selection {
+    background-color: #c9ae6a;
+    color: #081c24;
+  }
+
+  :focus-visible {
+    outline: 2px solid #0e2a36;
+    outline-offset: 3px;
+  }
+
+  .on-dark :focus-visible,
+  .on-dark:focus-visible,
+  header[data-overlay="true"] :focus-visible {
+    outline-color: #e9d9a0;
+  }
 }
 
-.google-maps {
-  position: relative;
-  padding-bottom: 75%;
-  height: 0;
-  overflow: hidden;
+@layer components {
+  .container-page {
+    @apply mx-auto w-full max-w-[84rem] px-5 sm:px-8 lg:px-12;
+  }
+
+  .eyebrow {
+    @apply text-[0.7rem] font-semibold uppercase leading-none tracking-[0.24em];
+  }
+
+  .display {
+    @apply font-display font-normal leading-[1.04] tracking-[-0.01em];
+    text-wrap: balance;
+  }
+
+  .btn {
+    @apply inline-flex min-h-[3.25rem] cursor-pointer items-center justify-center gap-3 rounded-[3px] px-7 text-[0.78rem] font-semibold uppercase tracking-[0.16em] transition-colors duration-200 ease-out;
+  }
+
+  .btn-ink {
+    @apply bg-ink text-paper hover:bg-ink-soft;
+  }
+
+  .btn-paper {
+    @apply bg-paper text-ink hover:bg-gold-light;
+  }
+
+  .btn-outline {
+    @apply border border-ink/25 text-ink hover:border-ink hover:bg-ink hover:text-paper;
+  }
+
+  .btn-outline-light {
+    @apply border border-paper/35 text-paper hover:border-paper hover:bg-paper hover:text-ink;
+  }
+
+  /* Flèche qui avance au survol d'un bouton ou d'une carte. */
+  .arrow {
+    @apply shrink-0 transition-transform duration-300 ease-soft;
+  }
+
+  .btn:hover .arrow,
+  .group:hover .arrow {
+    transform: translateX(4px);
+  }
+
+  /* Lien texte : le filet se trace de gauche à droite. */
+  .link-line {
+    background-image: linear-gradient(currentColor, currentColor);
+    background-position: 0 100%;
+    background-repeat: no-repeat;
+    background-size: 0% 1px;
+    padding-bottom: 2px;
+    transition: background-size 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .link-line:hover,
+  .link-line:focus-visible {
+    background-size: 100% 1px;
+  }
+
+  .field {
+    @apply block min-h-[3.25rem] w-full rounded-[3px] border border-line bg-white px-4 py-3 text-base text-ink transition-colors duration-200 placeholder:text-muted/70 hover:border-ink/40 focus:border-ink focus:outline-none focus:ring-1 focus:ring-ink;
+  }
+
+  .field-label {
+    @apply mb-2 block text-[0.7rem] font-semibold uppercase tracking-[0.2em] text-muted;
+  }
+
+  .map-frame iframe {
+    filter: grayscale(1) contrast(1.05);
+  }
 }
 
-.google-maps iframe {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100% !important;
-  height: 100% !important;
+/* Héros de l'accueil : séquence pilotée par le défilement (ordinateur, animations permises).
+   La hauteur est réservée ici, dès le premier rendu, pour que la longueur de la page ne dépende
+   pas du chargement de la vidéo (retour arrière et rechargement retombent au bon endroit).
+   HeroScrub écrit la progression dans --p ; la vidéo s'ajoute quand elle est prête (data-scrub="on"). */
+:root {
+  --hero-scrub: 130svh;
+}
+
+[data-hero] {
+  --p: 0;
+}
+
+[data-hero-beat="2"],
+[data-hero-end] {
+  display: none;
+}
+
+@media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
+  [data-hero] {
+    height: calc(max(100svh, 40rem) + var(--hero-scrub));
+  }
+
+  /* L'en-tête reste transparent tant que le héros est épinglé. */
+  html:has([data-hero]) {
+    --header-sentinel: calc(var(--hero-scrub) + 3rem);
+  }
+
+  /* Le voile sombre posé sur le mur disparaît avec lui. */
+  [data-hero] [data-hero-scrim] {
+    opacity: clamp(0, calc(1 - var(--p) * 2), 1);
+  }
+
+  /* Premier message : s'efface dès que la caméra avance. */
+  [data-hero] [data-hero-beat="1"] {
+    opacity: clamp(0, calc(1 - var(--p) * 5), 1);
+    transform: translateY(calc(var(--p) * -4rem));
+  }
+
+  /* Second message : apparaît à l'arrivée dans la pièce. */
+  [data-hero] [data-hero-beat="2"] {
+    --in: clamp(0, calc((var(--p) - 0.62) * 5), 1);
+    display: block;
+    opacity: var(--in);
+    transform: translateY(calc((1 - var(--in)) * 2rem));
+  }
+
+  /* Au repos (début et fin), ce sont les photos haute définition qui sont visibles ;
+     la vidéo ne s'affiche que pendant le mouvement. */
+  [data-hero][data-scrub="on"] video[data-ready="true"] {
+    opacity: clamp(0, calc(var(--p) * 60), 1);
+    transition: none;
+  }
+
+  [data-hero][data-scrub="on"] [data-hero-end] {
+    display: block;
+    opacity: clamp(0, calc((var(--p) - 0.965) * 40), 1);
+  }
+}
+
+@media (min-width: 1024px) {
+  /* Page chargée en format mobile puis élargie (tablette pivotée) : la vidéo jouée une fois
+     s'arrête dans la cuisine, où le titre ne serait plus lisible. On revient à la photo. */
+  [data-hero]:not([data-scrub="on"]) video {
+    opacity: 0;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(26px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes settle {
+  from {
+    transform: scale(1.06);
+  }
+  to {
+    transform: none;
+  }
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Entrée en cascade au chargement (héros, menu mobile). */
+  .enter {
+    animation: rise 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation-delay: var(--delay, 0ms);
+  }
+
+  .settle {
+    animation: settle 1.8s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  dialog[open] {
+    animation: fade 0.25s ease-out both;
+  }
+
+  /* Révélation au défilement, sans JavaScript. Sans support, le contenu reste simplement visible. */
+  @supports (animation-timeline: view()) {
+    .reveal {
+      animation: rise linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 22%;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+  }
 }

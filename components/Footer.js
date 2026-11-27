@@ -1,82 +1,95 @@
-import Image from "next/image";
 import Link from "next/link";
-import React from "react";
-import {
-  FaEnvelopeSquare,
-  FaFacebookF,
-  FaPhoneSquare,
-  FaTiktok,
-} from "react-icons/fa";
-import logo from "../public/images/logo-footer.png";
+import { ArrowUpRight } from "lucide-react";
+import { services } from "../lib/services";
+import { site } from "../lib/site";
+import Logo from "./Logo";
+
+const linkClass =
+  "inline-block py-[0.7rem] text-[0.95rem] text-paper/75 transition-colors duration-200 hover:text-paper";
 
 export default function Footer() {
   return (
-    <div>
-      <div className="bg-stone-900 text-white">
-        <footer className="footer py-10 px-5 text-white flex-none md:flex md:justify-between container mx-auto border-t-2 border-dotted -mt-5">
-          <div>
-            <Image src={logo} alt="logo" />
-            <div className="flex items-center gap-2">
-              <FaPhoneSquare size={30} />
-              <a href="tel:5146477056">(514)-647-7056</a>
-            </div>
-            <div className="flex items-center gap-2">
-              <FaPhoneSquare size={30} />
-              <a href="tel:8196408230">(819)-640-8230</a>
-            </div>
-            <div className="flex items-center gap-2">
-              <FaEnvelopeSquare size={30} />
-              <a href="mailto:entretienmkpro@hotmail.com">
-                entretienmkpro@hotmail.com
+    <footer className="on-dark bg-ink-deep text-paper">
+      <div className="container-page grid gap-x-10 gap-y-12 py-16 sm:grid-cols-2 lg:grid-cols-12 lg:py-20">
+        <div className="sm:col-span-2 lg:col-span-4">
+          <Link href="/" aria-label="Entretien MK Pro, accueil" className="inline-block py-2">
+            <Logo className="text-[18px]" />
+          </Link>
+          <p className="display mt-6 max-w-sm text-[1.6rem] leading-snug text-paper/90">
+            {site.tagline}
+          </p>
+        </div>
+
+        <nav aria-label="Services" className="lg:col-span-3">
+          <h2 className="eyebrow text-gold">Services</h2>
+          <ul className="mt-4">
+            {services.map((service) => (
+              <li key={service.href}>
+                <Link href={service.href} className={linkClass}>
+                  {service.name}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+
+        <nav aria-label="Entreprise" className="lg:col-span-2">
+          <h2 className="eyebrow text-gold">Entreprise</h2>
+          <ul className="mt-4">
+            <li>
+              <Link href="/a-propos" className={linkClass}>
+                À propos
+              </Link>
+            </li>
+            <li>
+              <Link href="/contactez-nous" className={linkClass}>
+                Contactez-nous
+              </Link>
+            </li>
+            {site.socials.map((social) => (
+              <li key={social.href}>
+                <a
+                  href={social.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={`${linkClass} inline-flex items-center gap-1.5`}
+                >
+                  {social.label}
+                  <ArrowUpRight aria-hidden="true" size={15} strokeWidth={1.5} />
+                  <span className="sr-only">(nouvel onglet)</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+
+        <div className="lg:col-span-3">
+          <h2 className="eyebrow text-gold">Contact</h2>
+          <ul className="mt-4">
+            {site.phones.map((phone) => (
+              <li key={phone.href}>
+                <a href={phone.href} className={`${linkClass} whitespace-nowrap`}>
+                  {phone.label}
+                </a>
+              </li>
+            ))}
+            <li>
+              <a href={`mailto:${site.email}`} className={`${linkClass} [overflow-wrap:anywhere]`}>
+                {site.email}
               </a>
-            </div>
-          </div>
-          <div>
-            <span className="footer-title">Liens</span>
-            <Link href="/a-propos" className="link link-hover">
-              À propos
-            </Link>
-            <Link href="/contactez-nous" className="link link-hover">
-              Contactez-nous
-            </Link>
-          </div>
-          <div>
-            <span className="footer-title">Services</span>
-            <Link href="/services/residentiel" className="link link-hover">
-              Résidentiel
-            </Link>
-            <Link href="/services/commercial" className="link link-hover">
-              Commercial
-            </Link>
-            <Link
-              href="/services/nettoyage-a-la-vapeur"
-              className="link link-hover"
-            >
-              Nettoyage à la vapeur
-            </Link>
-            <Link
-              href="/services/vehicule-a-domicile"
-              className="link link-hover"
-            >
-              Véhicule à domicile
-            </Link>
-          </div>
-          <div>
-            <span className="footer-title">Social</span>
-            <div className="grid grid-flow-col gap-4">
-              <a href="https://www.facebook.com/EntretienMKpro/">
-                <FaFacebookF size={30} />
-              </a>
-              <a href="https://www.tiktok.com/@entretienmkpro?fbclid=IwAR1NKces9UOS19-M-PxGH-wSzq2fvT-4MCiRhypDjNMiO8vPXGa4kG0I3p8">
-                <FaTiktok size={30} />
-              </a>
-            </div>
-          </div>
-        </footer>
+            </li>
+          </ul>
+        </div>
       </div>
-      <div className="text-center bg-stone-800 py-4 text-stone-400">
-        Entretien MK Pro © 2022
+
+      <div className="border-t border-paper/10">
+        <div className="container-page flex flex-col gap-2 py-6 text-[0.8rem] text-paper/60 sm:flex-row sm:items-center sm:justify-between">
+          <p>
+            © {new Date().getFullYear()} {site.name}
+          </p>
+          <p>{site.region}</p>
+        </div>
       </div>
-    </div>
+    </footer>
   );
 }

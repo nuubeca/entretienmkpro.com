@@ -1,139 +1,210 @@
 "use client";
 
 import { useState } from "react";
-import { PatternFormat } from "react-number-format";
 import { useFormStatus } from "react-dom";
+import { PatternFormat } from "react-number-format";
+import {
+  ArrowRight,
+  ChevronDown,
+  CircleAlert,
+  CircleCheck,
+  LoaderCircle,
+} from "lucide-react";
+
+const SERVICE_OPTIONS = [
+  { value: "Residentiel", label: "Résidentiel" },
+  { value: "Commercial", label: "Commercial" },
+  { value: "NettoyageTapis", label: "Nettoyage de tapis par extraction" },
+  { value: "NettoyageTextiles", label: "Nettoyage de textiles par extraction" },
+];
+
+const EMPTY_VALUES = {
+  name: "",
+  email: "",
+  phone: "",
+  service: "Residentiel",
+  message: "",
+};
 
 function SubmitButton() {
   const { pending } = useFormStatus();
-  
+
   return (
     <button
-      className="my-3 inline-flex items-center justify-center px-5 py-3 text-base font-medium text-center rounded-lg bg-stone-800 text-white focus:ring-4 focus:ring-gray-100 disabled:opacity-50 disabled:cursor-not-allowed"
       type="submit"
       disabled={pending}
+      aria-busy={pending}
+      className="btn btn-ink w-full disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
     >
-      {pending ? "Envoi en cours..." : "Envoyer"}
+      {pending ? (
+        <>
+          <LoaderCircle aria-hidden="true" className="animate-spin" size={16} strokeWidth={1.75} />
+          Envoi en cours…
+        </>
+      ) : (
+        <>
+          Envoyer
+          <ArrowRight aria-hidden="true" className="arrow" size={16} strokeWidth={1.75} />
+        </>
+      )}
     </button>
   );
 }
 
 export default function ContactFormClient({ action }) {
-  const [succeeded, setSucceeded] = useState(false);
-  const [error, setError] = useState(false);
-  const [service, setService] = useState("Residentiel");
-  const [phone, setPhone] = useState("");
+  const [status, setStatus] = useState("idle");
+  // Champs contrôlés : la saisie est conservée si l'envoi échoue.
+  const [values, setValues] = useState(EMPTY_VALUES);
 
-  if (succeeded) {
+  const setField = (name) => (event) =>
+    setValues((current) => ({ ...current, [name]: event.target.value }));
+
+  async function handleSubmit(formData) {
+    setStatus("idle");
+
+    try {
+      const result = await action(formData);
+      setStatus(result.success ? "success" : "error");
+    } catch {
+      setStatus("error");
+    }
+  }
+
+  if (status === "success") {
     return (
-      <div className="alert alert-success shadow-lg">
+      <div role="status" className="flex items-start gap-5 py-6">
+        <CircleCheck
+          aria-hidden="true"
+          className="mt-1 shrink-0 text-gold-deep"
+          size={32}
+          strokeWidth={1.1}
+        />
         <div>
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            className="stroke-current flex-shrink-0 h-6 w-6"
-            fill="none"
-            viewBox="0 0 24 24"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth="2"
-              d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
-            />
-          </svg>
-          <span>Merci, votre message a bien été envoyé à notre équipe.</span>
+          <p className="display text-3xl">Merci!</p>
+          <p className="mt-3 text-lg leading-relaxed text-muted">
+            Votre message a bien été envoyé à notre équipe.
+          </p>
         </div>
       </div>
     );
   }
 
-  async function handleSubmit(formData) {
-    setError(false);
-    const result = await action(formData);
-    
-    if (result.success) {
-      setSucceeded(true);
-    } else {
-      setError(true);
-    }
-  }
-
   return (
-    <form className="flex flex-col space-y-4" action={handleSubmit}>
-      <input
-        className="input bg-white input-bordered"
-        placeholder="Nom"
-        id="name"
-        type="text"
-        name="name"
-        required
-      />
-      <input
-        className="input bg-white input-bordered"
-        placeholder="Courriel"
-        id="email"
-        type="email"
-        name="email"
-        required
-      />
-      <PatternFormat
-        className="input bg-white input-bordered"
-        type="tel"
-        format="(###) ###-####"
-        mask=" "
-        name="phone"
-        id="phone"
-        placeholder="Tél : 000-000-0000"
-        onValueChange={(value) => setPhone(value.formattedValue)}
-        required
-      />
-      <select
-        value={service}
-        onChange={(e) => {
-          setService(e.target.value);
-        }}
-        className="select bg-white select-bordered"
-        id="service"
-        name="service"
-        required
-      >
-        <option value="Residentiel">Résidentiel</option>
-        <option value="Commercial">Commercial</option>
-        <option value="NettoyageVapeur">Nettoyage à la vapeur</option>
-        <option value="VehiculeDomicile">Véhicule à domicile</option>
-      </select>
+    <form action={handleSubmit} className="grid gap-6 sm:grid-cols-2">
+      <div>
+        <label htmlFor="name" className="field-label">
+          Nom
+        </label>
+        <input
+          id="name"
+          name="name"
+          type="text"
+          autoComplete="name"
+          value={values.name}
+          onChange={setField("name")}
+          className="field"
+          required
+        />
+      </div>
 
-      <textarea
-        className="textarea bg-white textarea-bordered"
-        placeholder="Brève description"
-        id="message"
-        name="message"
-        required
-      />
-      <SubmitButton />
-      {error && (
-        <div className="alert alert-error shadow-lg">
-          <div>
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              className="stroke-current flex-shrink-0 h-6 w-6"
-              fill="none"
-              viewBox="0 0 24 24"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth="2"
-                d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z"
-              />
-            </svg>
-            <span>Erreur! Une erreur s&apos;est produite lors de l&apos;envoi du message.</span>
-          </div>
+      <div>
+        <label htmlFor="email" className="field-label">
+          Courriel
+        </label>
+        <input
+          id="email"
+          name="email"
+          type="email"
+          autoComplete="email"
+          value={values.email}
+          onChange={setField("email")}
+          className="field"
+          required
+        />
+      </div>
+
+      <div>
+        <label htmlFor="phone" className="field-label">
+          Téléphone
+        </label>
+        <PatternFormat
+          id="phone"
+          name="phone"
+          type="tel"
+          inputMode="tel"
+          autoComplete="tel"
+          format="(###) ###-####"
+          placeholder="(000) 000-0000"
+          pattern="\(\d{3}\) \d{3}-\d{4}"
+          title="Numéro de téléphone à 10 chiffres"
+          value={values.phone}
+          onValueChange={({ formattedValue }) =>
+            setValues((current) => ({ ...current, phone: formattedValue }))
+          }
+          className="field"
+          required
+        />
+      </div>
+
+      <div>
+        <label htmlFor="service" className="field-label">
+          Service
+        </label>
+        <div className="relative">
+          <select
+            id="service"
+            name="service"
+            value={values.service}
+            onChange={setField("service")}
+            className="field cursor-pointer appearance-none pr-12"
+            required
+          >
+            {SERVICE_OPTIONS.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+          <ChevronDown
+            aria-hidden="true"
+            className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-muted"
+            size={18}
+            strokeWidth={1.5}
+          />
+        </div>
+      </div>
+
+      <div className="sm:col-span-2">
+        <label htmlFor="message" className="field-label">
+          Brève description
+        </label>
+        <textarea
+          id="message"
+          name="message"
+          rows={5}
+          value={values.message}
+          onChange={setField("message")}
+          className="field resize-y"
+          required
+        />
+      </div>
+
+      {status === "error" && (
+        <div
+          role="alert"
+          className="flex items-start gap-3 rounded-[3px] border border-red-200 bg-red-50 px-4 py-4 text-[0.95rem] leading-relaxed text-red-900 sm:col-span-2"
+        >
+          <CircleAlert aria-hidden="true" className="mt-0.5 shrink-0" size={18} strokeWidth={1.75} />
+          <p>
+            Une erreur s&apos;est produite lors de l&apos;envoi du message.
+            Veuillez réessayer ou nous joindre par téléphone.
+          </p>
         </div>
       )}
+
+      <div className="sm:col-span-2">
+        <SubmitButton />
+      </div>
     </form>
   );
 }
-
-
-
